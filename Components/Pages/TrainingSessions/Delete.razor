@@ -1,0 +1,73 @@
+@page "/trainingsessions/delete/{Id:int}"
+@using Microsoft.EntityFrameworkCore
+@using BeFit.Data
+@using BeFit.Models
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Delete</PageTitle>
+
+<h1>Delete</h1>
+
+<h3>Are you sure you want to delete this?</h3>
+<div>
+    <h4>TrainingSession</h4>
+    <hr />
+    @if (trainingSession is null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else
+    {
+        <dl class="row">
+            <dt class="col-sm-2">
+                Start Time
+            </dt>
+            <dd class="col-sm-10">
+                @trainingSession.StartTime
+            </dd>
+            <dt class="col-sm-2">
+                End Time
+            </dt>
+            <dd class="col-sm-10">
+                @trainingSession.EndTime
+            </dd>
+        </dl>
+
+        <EditForm Model="trainingSession" OnValidSubmit="DeleteTrainingSession" FormName="DeleteTrainingSessionForm">
+            <button type="submit" class="btn btn-danger">Delete</button> |
+            <a href="trainingsessions">Back to List</a>
+        </EditForm>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    [SupplyParameterFromForm]
+    private TrainingSession? trainingSession { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        trainingSession ??= await context.TrainingSessions.FirstOrDefaultAsync(m => m.Id == Id);
+
+        if (trainingSession is null)
+        {
+            NavigationManager.NavigateTo("trainingsessions");
+        }
+    }
+
+    private async Task DeleteTrainingSession()
+    {
+        using var context = DbFactory.CreateDbContext();
+        var ts = await context.TrainingSessions.FindAsync(Id);
+        if (ts != null)
+        {
+            context.TrainingSessions.Remove(ts);
+            await context.SaveChangesAsync();
+        }
+        NavigationManager.NavigateTo("trainingsessions");
+    }
+}

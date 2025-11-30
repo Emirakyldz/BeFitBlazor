@@ -1,0 +1,94 @@
+@page "/trainingexercises/delete/{Id:int}"
+@using Microsoft.EntityFrameworkCore
+@using BeFit.Data
+@using BeFit.Models
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Delete</PageTitle>
+
+<h1>Delete</h1>
+
+<h3>Are you sure you want to delete this?</h3>
+<div>
+    <h4>TrainingExercise</h4>
+    <hr />
+    @if (trainingExercise is null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else
+    {
+        <dl class="row">
+            <dt class="col-sm-2">
+                Exercise Type
+            </dt>
+            <dd class="col-sm-10">
+                @trainingExercise.ExerciseType?.Name
+            </dd>
+            <dt class="col-sm-2">
+                Session
+            </dt>
+            <dd class="col-sm-10">
+                @trainingExercise.TrainingSession?.StartTime
+            </dd>
+            <dt class="col-sm-2">
+                Load
+            </dt>
+            <dd class="col-sm-10">
+                @trainingExercise.Load
+            </dd>
+            <dt class="col-sm-2">
+                Sets
+            </dt>
+            <dd class="col-sm-10">
+                @trainingExercise.Sets
+            </dd>
+            <dt class="col-sm-2">
+                Reps
+            </dt>
+            <dd class="col-sm-10">
+                @trainingExercise.Reps
+            </dd>
+        </dl>
+
+        <EditForm Model="trainingExercise" OnValidSubmit="DeleteTrainingExercise" FormName="DeleteTrainingExerciseForm">
+            <button type="submit" class="btn btn-danger">Delete</button> |
+            <a href="trainingexercises">Back to List</a>
+        </EditForm>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    [SupplyParameterFromForm]
+    private TrainingExercise? trainingExercise { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        trainingExercise ??= await context.TrainingExercises
+            .Include(t => t.ExerciseType)
+            .Include(t => t.TrainingSession)
+            .FirstOrDefaultAsync(m => m.Id == Id);
+
+        if (trainingExercise is null)
+        {
+            NavigationManager.NavigateTo("trainingexercises");
+        }
+    }
+
+    private async Task DeleteTrainingExercise()
+    {
+        using var context = DbFactory.CreateDbContext();
+        var te = await context.TrainingExercises.FindAsync(Id);
+        if (te != null)
+        {
+            context.TrainingExercises.Remove(te);
+            await context.SaveChangesAsync();
+        }
+        NavigationManager.NavigateTo("trainingexercises");
+    }
+}

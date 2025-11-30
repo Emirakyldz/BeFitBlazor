@@ -1,0 +1,59 @@
+@page "/trainingsessions"
+@using Microsoft.EntityFrameworkCore
+@using BeFit.Data
+@using BeFit.Models
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Training Sessions</PageTitle>
+
+<h1>Training Sessions</h1>
+
+<p>
+    <a href="trainingsessions/create">Create New</a>
+</p>
+
+@if (trainingSessions == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Start Time</th>
+                <th>End Time</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in trainingSessions)
+            {
+                <tr>
+                    <td>
+                        @item.StartTime
+                    </td>
+                    <td>
+                        @item.EndTime
+                    </td>
+                    <td>
+                        <a href="trainingsessions/edit/@item.Id">Edit</a> |
+                        <a href="trainingsessions/details/@item.Id">Details</a> |
+                        <a href="trainingsessions/delete/@item.Id">Delete</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<TrainingSession>? trainingSessions;
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        trainingSessions = await context.TrainingSessions.ToListAsync();
+    }
+}

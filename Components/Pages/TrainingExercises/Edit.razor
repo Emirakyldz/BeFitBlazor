@@ -1,0 +1,125 @@
+@page "/trainingexercises/create"
+@page "/trainingexercises/edit/{Id:int}"
+@using Microsoft.EntityFrameworkCore
+@using BeFit.Data
+@using BeFit.Models
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>@Title</PageTitle>
+
+<h1>@Title</h1>
+
+<h4>TrainingExercise</h4>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <EditForm Model="TrainingExercise" OnValidSubmit="SaveTrainingExercise" FormName="TrainingExerciseForm">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="mb-3">
+                <label for="exerciseType" class="form-label">Exercise Type</label>
+                <InputSelect id="exerciseType" class="form-select" @bind-Value="TrainingExercise.ExerciseTypeId">
+                    <option value="">-- Select Exercise Type --</option>
+                    @if (exerciseTypes != null)
+                    {
+                        foreach (var et in exerciseTypes)
+                        {
+                            <option value="@et.Id">@et.Name</option>
+                        }
+                    }
+                </InputSelect>
+                <ValidationMessage For="() => TrainingExercise.ExerciseTypeId" class="text-danger" />
+            </div>
+
+            <div class="mb-3">
+                <label for="trainingSession" class="form-label">Training Session</label>
+                <InputSelect id="trainingSession" class="form-select" @bind-Value="TrainingExercise.TrainingSessionId">
+                    <option value="">-- Select Session --</option>
+                    @if (trainingSessions != null)
+                    {
+                        foreach (var ts in trainingSessions)
+                        {
+                            <option value="@ts.Id">@ts.StartTime</option>
+                        }
+                    }
+                </InputSelect>
+                <ValidationMessage For="() => TrainingExercise.TrainingSessionId" class="text-danger" />
+            </div>
+
+            <div class="mb-3">
+                <label for="load" class="form-label">Load (kg)</label>
+                <InputNumber id="load" class="form-control" @bind-Value="TrainingExercise.Load" />
+                <ValidationMessage For="() => TrainingExercise.Load" class="text-danger" />
+            </div>
+
+            <div class="mb-3">
+                <label for="sets" class="form-label">Sets</label>
+                <InputNumber id="sets" class="form-control" @bind-Value="TrainingExercise.Sets" />
+                <ValidationMessage For="() => TrainingExercise.Sets" class="text-danger" />
+            </div>
+
+            <div class="mb-3">
+                <label for="reps" class="form-label">Reps</label>
+                <InputNumber id="reps" class="form-control" @bind-Value="TrainingExercise.Reps" />
+                <ValidationMessage For="() => TrainingExercise.Reps" class="text-danger" />
+            </div>
+
+            <div class="mb-3">
+                <button type="submit" class="btn btn-primary">Save</button>
+                <a href="trainingexercises" class="btn btn-secondary">Back to List</a>
+            </div>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromForm]
+    public TrainingExercise TrainingExercise { get; set; } = new();
+
+    [Parameter]
+    public int? Id { get; set; }
+
+    private List<ExerciseType>? exerciseTypes;
+    private List<TrainingSession>? trainingSessions;
+
+    private string Title => Id.HasValue ? "Edit" : "Create";
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        exerciseTypes = await context.ExerciseTypes.ToListAsync();
+        trainingSessions = await context.TrainingSessions.OrderByDescending(s => s.StartTime).ToListAsync();
+
+        if (Id.HasValue)
+        {
+            var existing = await context.TrainingExercises.FirstOrDefaultAsync(m => m.Id == Id);
+            if (existing != null)
+            {
+                TrainingExercise = existing;
+            }
+            else
+            {
+                NavigationManager.NavigateTo("trainingexercises");
+            }
+        }
+    }
+
+    private async Task SaveTrainingExercise()
+    {
+        using var context = DbFactory.CreateDbContext();
+        
+        if (Id.HasValue)
+        {
+            context.Attach(TrainingExercise).State = EntityState.Modified;
+        }
+        else
+        {
+            context.TrainingExercises.Add(TrainingExercise);
+        }
+
+        await context.SaveChangesAsync();
+        NavigationManager.NavigateTo("trainingexercises");
+    }
+}

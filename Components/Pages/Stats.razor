@@ -1,0 +1,77 @@
+@page "/stats"
+@using Microsoft.EntityFrameworkCore
+@using BeFit.Data
+@using BeFit.Models
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+
+<PageTitle>Statistics</PageTitle>
+
+<h1>Statistics</h1>
+
+@if (stats == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Exercise Name</th>
+                <th>Sessions (Last 4 Weeks)</th>
+                <th>Total Reps</th>
+                <th>Avg Load (kg)</th>
+                <th>Max Load (kg)</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in stats)
+            {
+                <tr>
+                    <td>@item.ExerciseName</td>
+                    <td>@item.SessionCountLast4Weeks</td>
+                    <td>@item.TotalReps</td>
+                    <td>@item.AvgLoad.ToString("F2")</td>
+                    <td>@item.MaxLoad</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<ExerciseStatViewModel>? stats;
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        var fourWeeksAgo = DateTime.Now.AddDays(-28);
+
+        stats = await context.ExerciseTypes
+            .Select(et => new ExerciseStatViewModel
+            {
+                ExerciseName = et.Name,
+                SessionCountLast4Weeks = context.TrainingExercises
+                    .Count(te => te.ExerciseTypeId == et.Id && te.TrainingSession!.StartTime >= fourWeeksAgo),
+                TotalReps = context.TrainingExercises
+                    .Where(te => te.ExerciseTypeId == et.Id)
+                    .Sum(te => te.Sets * te.Reps),
+                AvgLoad = context.TrainingExercises
+                    .Where(te => te.ExerciseTypeId == et.Id)
+                    .Average(te => (double?)te.Load) ?? 0,
+                MaxLoad = context.TrainingExercises
+                    .Where(te => te.ExerciseTypeId == et.Id)
+                    .Max(te => (double?)te.Load) ?? 0
+            })
+            .ToListAsync();
+    }
+
+    public class ExerciseStatViewModel
+    {
+        public string? ExerciseName { get; set; }
+        public int SessionCountLast4Weeks { get; set; }
+        public int TotalReps { get; set; }
+        public double AvgLoad { get; set; }
+        public double MaxLoad { get; set; }
+    }
+}

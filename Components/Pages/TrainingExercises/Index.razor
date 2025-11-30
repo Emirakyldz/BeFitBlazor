@@ -1,0 +1,74 @@
+@page "/trainingexercises"
+@using Microsoft.EntityFrameworkCore
+@using BeFit.Data
+@using BeFit.Models
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Training Exercises</PageTitle>
+
+<h1>Training Exercises</h1>
+
+<p>
+    <a href="trainingexercises/create">Create New</a>
+</p>
+
+@if (trainingExercises == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Exercise Type</th>
+                <th>Session</th>
+                <th>Load (kg)</th>
+                <th>Sets</th>
+                <th>Reps</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in trainingExercises)
+            {
+                <tr>
+                    <td>
+                        @item.ExerciseType?.Name
+                    </td>
+                    <td>
+                        @item.TrainingSession?.StartTime
+                    </td>
+                    <td>
+                        @item.Load
+                    </td>
+                    <td>
+                        @item.Sets
+                    </td>
+                    <td>
+                        @item.Reps
+                    </td>
+                    <td>
+                        <a href="trainingexercises/edit/@item.Id">Edit</a> |
+                        <a href="trainingexercises/details/@item.Id">Details</a> |
+                        <a href="trainingexercises/delete/@item.Id">Delete</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<TrainingExercise>? trainingExercises;
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        trainingExercises = await context.TrainingExercises
+            .Include(t => t.ExerciseType)
+            .Include(t => t.TrainingSession)
+            .ToListAsync();
+    }
+}

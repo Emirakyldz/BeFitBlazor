@@ -1,0 +1,55 @@
+@page "/exercisetypes"
+@using Microsoft.EntityFrameworkCore
+@using BeFit.Data
+@using BeFit.Models
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Exercise Types</PageTitle>
+
+<h1>Exercise Types</h1>
+
+<p>
+    <a href="exercisetypes/create">Create New</a>
+</p>
+
+@if (exerciseTypes == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in exerciseTypes)
+            {
+                <tr>
+                    <td>
+                        @item.Name
+                    </td>
+                    <td>
+                        <a href="exercisetypes/edit/@item.Id">Edit</a> |
+                        <a href="exercisetypes/details/@item.Id">Details</a> |
+                        <a href="exercisetypes/delete/@item.Id">Delete</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<ExerciseType>? exerciseTypes;
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        exerciseTypes = await context.ExerciseTypes.ToListAsync();
+    }
+}

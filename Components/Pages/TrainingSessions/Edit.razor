@@ -1,0 +1,88 @@
+@page "/trainingsessions/create"
+@page "/trainingsessions/edit/{Id:int}"
+@using Microsoft.EntityFrameworkCore
+@using BeFit.Data
+@using BeFit.Models
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>@Title</PageTitle>
+
+<h1>@Title</h1>
+
+<h4>TrainingSession</h4>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <EditForm Model="TrainingSession" OnValidSubmit="SaveTrainingSession" FormName="TrainingSessionForm">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="mb-3">
+                <label for="startTime" class="form-label">Start Time</label>
+                <InputDate id="startTime" Type="InputDateType.DateTimeLocal" class="form-control" @bind-Value="TrainingSession.StartTime" />
+                <ValidationMessage For="() => TrainingSession.StartTime" class="text-danger" />
+            </div>
+
+            <div class="mb-3">
+                <label for="endTime" class="form-label">End Time</label>
+                <InputDate id="endTime" Type="InputDateType.DateTimeLocal" class="form-control" @bind-Value="TrainingSession.EndTime" />
+                <ValidationMessage For="() => TrainingSession.EndTime" class="text-danger" />
+            </div>
+
+            <div class="mb-3">
+                <button type="submit" class="btn btn-primary">Save</button>
+                <a href="trainingsessions" class="btn btn-secondary">Back to List</a>
+            </div>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromForm]
+    public TrainingSession TrainingSession { get; set; } = new();
+
+    [Parameter]
+    public int? Id { get; set; }
+
+    private string Title => Id.HasValue ? "Edit" : "Create";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Id.HasValue)
+        {
+            using var context = DbFactory.CreateDbContext();
+            var existing = await context.TrainingSessions.FirstOrDefaultAsync(m => m.Id == Id);
+            if (existing != null)
+            {
+                TrainingSession = existing;
+            }
+            else
+            {
+                NavigationManager.NavigateTo("trainingsessions");
+            }
+        }
+        else
+        {
+            TrainingSession.StartTime = DateTime.Now;
+            TrainingSession.EndTime = DateTime.Now.AddHours(1);
+        }
+    }
+
+    private async Task SaveTrainingSession()
+    {
+        using var context = DbFactory.CreateDbContext();
+        
+        if (Id.HasValue)
+        {
+            context.Attach(TrainingSession).State = EntityState.Modified;
+        }
+        else
+        {
+            context.TrainingSessions.Add(TrainingSession);
+        }
+
+        await context.SaveChangesAsync();
+        NavigationManager.NavigateTo("trainingsessions");
+    }
+}
